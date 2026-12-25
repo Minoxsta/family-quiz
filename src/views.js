@@ -13,7 +13,7 @@ export function boardView(game) {
       id,
       ownerId,
       title,
-      ready: status === 'ready',
+      status,
       questions: questions.map(({ points, closed }) => ({ points, closed })),
     })),
     current: game.current && boardQuestion(game),

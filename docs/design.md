@@ -1,6 +1,6 @@
 # Design
 
-Status: agreed design, nothing built yet.
+Status: agreed design. Build steps 1 to 4 are done; the phone test and README remain.
 
 ## Setup
 

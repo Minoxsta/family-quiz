@@ -21,10 +21,20 @@ export function createSession({ store, generator, onChange, random = Math.random
 
   // Applies a background result, unless the game has moved on from it.
   function applyLate(change) {
+    let next;
     try {
-      update(change(game));
+      next = change(game);
     } catch (error) {
       if (!(error instanceof rules.RuleError)) console.error(error);
+      return;
+    }
+    try {
+      update(next);
+    } catch (error) {
+      // Nobody can repeat this step, so keep it; the next change saves it too.
+      console.error(error);
+      game = next;
+      onChange();
     }
   }
 
@@ -77,6 +87,8 @@ export function createSession({ store, generator, onChange, random = Math.random
     chooseSample(a) {
       const sample = SAMPLE_CATEGORIES.find((s) => s.title === a.title);
       if (!sample) throw new rules.RuleError('Den færdige kategori findes ikke.');
+      const isTaken = game.categories.some((c) => c.title === sample.title && c.ownerId !== a.playerId);
+      if (isTaken) throw new rules.RuleError('En anden spiller har allerede den kategori.');
       const chosen = rules.chooseCategory(game, a.playerId, sample.title);
       const { id } = chosen.categories.find((c) => c.ownerId === a.playerId);
       update(rules.categoryReady(chosen, id, sample.questions));

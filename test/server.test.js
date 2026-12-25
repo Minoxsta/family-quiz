@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, rmdirSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
@@ -91,10 +91,10 @@ test('the board never receives birth years, ages, notes or unrevealed answers', 
   await quiz.act('chooseCategory', { playerId: 'p2', title: 'Biler' });
   quiz.generator.calls[0].resolve(questionsFor('Dyr'));
   quiz.generator.calls[1].reject(new GeneratorError('Hemmelig fejl'));
-  await until(() => quiz.board.state.categories[0]?.ready);
+  await until(() => quiz.board.state.categories[0]?.status === 'ready');
   await quiz.act('chooseCategory', { playerId: 'p2', title: 'Biler' });
   quiz.generator.calls[2].resolve(questionsFor('Biler'));
-  await until(() => quiz.board.state.categories[1]?.ready);
+  await until(() => quiz.board.state.categories[1]?.status === 'ready');
   await quiz.act('beginPlay');
   await quiz.act('openQuestion', { categoryId: quiz.board.state.categories[0].id, points: 200 });
   await until(() => quiz.board.state.current);
@@ -152,6 +152,29 @@ test('a bad question can be replaced, and a failure is shown to the quizmaster',
   quiz.generator.calls[1].resolve({ points: 100, question: 'Nyt?', answer: 'Ja', note: '' });
   await until(() => question().question === 'Nyt?');
   assert.equal(question().replacing, false);
+});
+
+test('two players cannot have the same sample category', async (t) => {
+  const quiz = await startQuiz(t);
+  await addPlayers(quiz);
+  await quiz.act('chooseSample', { playerId: 'p1', title: 'Dyr' });
+  await quiz.act('chooseSample', { playerId: 'p1', title: 'Dyr' });
+  assert.equal((await quiz.post({ type: 'chooseSample', playerId: 'p2', title: 'Dyr' })).status, 400);
+});
+
+test('a failed save refuses an action, but does not lose generated questions', async (t) => {
+  const quiz = await startQuiz(t);
+  await addPlayers(quiz);
+  await quiz.act('chooseCategory', { playerId: 'p1', title: 'Dyr' });
+  t.mock.method(console, 'error', () => {});
+  mkdirSync(`${quiz.file}.tmp`); // Makes writing the temporary file fail.
+  assert.equal((await quiz.post({ type: 'endGame' })).status, 500);
+  assert.equal(quiz.board.state.phase, 'choosing');
+  quiz.generator.calls[0].resolve(questionsFor('Dyr'));
+  await until(() => quiz.board.state.categories[0].status === 'ready');
+  rmdirSync(`${quiz.file}.tmp`);
+  await quiz.act('chooseSample', { playerId: 'p2', title: 'Mad' });
+  assert.equal(JSON.parse(readFileSync(quiz.file, 'utf8')).categories[0].status, 'ready');
 });
 
 test('the game survives a restart, and interrupted generation can be retried', async (t) => {

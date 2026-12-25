@@ -42,7 +42,7 @@ export const SAMPLE_CATEGORIES = [
     ['Hvad kan den rigtige prinsesse mærke gennem alle madrasserne?', 'En ært', ''],
     ['Hvad sælger den lille pige i kulden nytårsaften?', 'Svovlstikker', 'Godkend også tændstikker.'],
     ['I hvilken by blev H.C. Andersen født?', 'Odense', ''],
-    ['Hvad er øjnene så store som på hunden med guldpengene i "Fyrtøjet"?', 'Rundetårn', 'Tekopper og møllehjul er de to andre hunde.'],
+    ['I "Fyrtøjet" vogter en hund over guldpengene. Hvad er dens øjne så store som?', 'Rundetårn', 'Tekopper og møllehjul er de to andre hunde.'],
   ),
   sample(
     'Mad',
