@@ -38,6 +38,7 @@ Status: agreed design. Build steps 1 to 5 are done, including a real family game
 - Test on 2026-12-25: three categories generated at the same time took 9 to 11 seconds each.
 - Only the category, calculated age and previously asked questions are sent, never names or birth years.
 - Each question has points, question, answer and a quizmaster note on what else to accept.
+- Difficulty is described to Claude as how many of ten ordinary people of the player's age, with no special interest in the category, would know the answer: all ten at 100 points, falling to about half at 500. It was lowered after the first real game, where players could only answer the 100 and 200 point questions.
 - Validate that there are exactly 5 questions, one for each point value.
 - The quizmaster can replace a bad question. If generation fails, show the error and allow a retry.
 - Built-in sample categories allow development and tests without Claude.
@@ -57,8 +58,7 @@ Tested and working: Windows forwards port 3001 to `127.0.0.1:3000` (`netsh inter
 
 ## Next
 
-1. **Lower the difficulty.** In the first real game, players could only answer the 100 and 200 point questions. Make generated questions easier in general, especially 300 to 500. The scale is described in `SYSTEM_PROMPT` in `src/generator.js`.
-2. **Make it easier to connect the phone.** Not decided: interview the owner about the options first. Their example: a QR code on the computer, where the first phone to scan it becomes the quizmaster. To consider: the board is a shared screen, players could scan it too, what happens after a restart or when changing phones, and how the server learns the Windows address and port on WSL2.
-3. README, then publish.
+1. **Make it easier to connect the phone.** Not decided: interview the owner about the options first. Their example: a QR code on the computer, where the first phone to scan it becomes the quizmaster. To consider: the board is a shared screen, players could scan it too, what happens after a restart or when changing phones, and how the server learns the Windows address and port on WSL2.
+2. README, then publish.
 
 Suggested but not agreed: undo for a mistaken "Rigtigt" or "Forkert".
