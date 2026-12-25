@@ -1,6 +1,6 @@
 # Design
 
-Status: agreed design. Build steps 1 to 4 are done; the phone test and README remain.
+Status: agreed design. Build steps 1 to 5 are done, including a real family game with a phone. See "Next" at the end.
 
 ## Setup
 
@@ -50,3 +50,15 @@ Status: agreed design. Build steps 1 to 4 are done; the phone test and README re
 4. Board and quizmaster pages
 5. Test with a real phone. On WSL2, the phone may not reach the server without changes to Windows networking.
 6. README, then publish
+
+## Phone access on WSL2
+
+Tested and working: Windows forwards port 3001 to `127.0.0.1:3000` (`netsh interface portproxy`), and a Windows firewall rule allows port 3001 from the local subnet. The phone opens `http://<Windows LAN address>:3001/quizmaster`, not the WSL address that the server prints.
+
+## Next
+
+1. **Lower the difficulty.** In the first real game, players could only answer the 100 and 200 point questions. Make generated questions easier in general, especially 300 to 500. The scale is described in `SYSTEM_PROMPT` in `src/generator.js`.
+2. **Make it easier to connect the phone.** Not decided: interview the owner about the options first. Their example: a QR code on the computer, where the first phone to scan it becomes the quizmaster. To consider: the board is a shared screen, players could scan it too, what happens after a restart or when changing phones, and how the server learns the Windows address and port on WSL2.
+3. README, then publish.
+
+Suggested but not agreed: undo for a mistaken "Rigtigt" or "Forkert".
