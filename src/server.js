@@ -1,9 +1,10 @@
 // HTTP server: static pages, live updates (server-sent events) and actions.
-// The board is open to everybody on the network; the quizmaster needs the code.
+// The board is open to everybody on the network; only the quizmaster's phone
+// can see answers and control the game (see pairing.js).
 
-import { timingSafeEqual } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { createServer } from 'node:http';
+import { createPairing } from './pairing.js';
 import { RuleError } from './rules.js';
 import { SAMPLE_CATEGORIES } from './samples.js';
 import { createSession } from './session.js';
@@ -13,6 +14,8 @@ const MAX_BODY_BYTES = 10_000;
 // The pages reconnect when they haven't heard anything for a while (see shared.js).
 const HEARTBEAT_MS = 10_000;
 const SAMPLE_TITLES = SAMPLE_CATEGORIES.map((c) => c.title);
+
+const NOT_THE_PHONE = 'Telefonen er ikke quizmasterens.';
 
 const HTML = 'text/html; charset=utf-8';
 const CSS = 'text/css; charset=utf-8';
@@ -49,6 +52,10 @@ function createChannel(view) {
       const text = message();
       for (const client of clients) client.write(text);
     },
+    closeAll() {
+      for (const client of clients) client.end();
+      clients.clear();
+    },
     heartbeat() {
       for (const client of clients) client.write('event: ping\ndata:\n\n');
     },
@@ -70,23 +77,29 @@ async function readJson(request) {
   }
 }
 
-export function createQuizServer({ code, publicDir, ...sessionOptions }) {
-  const session = createSession({
-    ...sessionOptions,
-    onChange() {
-      board.send();
-      quizmaster.send();
-    },
+// `phoneAddress` is a promise, because looking it up can take several seconds.
+export function createQuizServer({ code, publicDir, phoneStore, phoneAddress, ...sessionOptions }) {
+  function onChange() {
+    board.send();
+    quizmaster.send();
+  }
+  const session = createSession({ ...sessionOptions, onChange });
+  const pairing = createPairing({
+    code,
+    store: phoneStore,
+    onChange,
+    onNewPhone: () => quizmaster.closeAll(),
   });
-  const board = createChannel(() => boardView(session.game));
+  const board = createChannel(() => boardView(session.game, pairing.invitation()));
   const quizmaster = createChannel(() =>
-    quizmasterView(session.game, session.currentYear(), SAMPLE_TITLES),
+    quizmasterView(session.game, session.currentYear(), SAMPLE_TITLES, pairing.isChanging),
   );
+  phoneAddress.then(pairing.setAddress);
 
-  function hasCode(given) {
-    const a = Buffer.from(String(given ?? '').trim().toUpperCase());
-    const b = Buffer.from(code);
-    return a.length === b.length && timingSafeEqual(a, b);
+  function act(action) {
+    if (action?.type === 'startChangingPhone') pairing.startChanging();
+    else if (action?.type === 'stopChangingPhone') pairing.stopChanging();
+    else session.act(action);
   }
 
   async function handle(request, response) {
@@ -101,15 +114,26 @@ export function createQuizServer({ code, publicDir, ...sessionOptions }) {
     if (route === 'GET /events/board') return board.join(request, response);
 
     if (route === 'GET /events/quizmaster') {
-      // EventSource can't send headers, so here the code is in the address.
-      if (!hasCode(url.searchParams.get('code'))) return json(401, { error: 'Forkert kode.' });
+      // EventSource can't send headers, so here the token is in the address.
+      if (!pairing.isPhone(url.searchParams.get('token'))) return json(401, { error: NOT_THE_PHONE });
+      pairing.phoneConnected();
       return quizmaster.join(request, response);
     }
 
-    if (route === 'POST /api/action') {
-      if (!hasCode(request.headers['x-quiz-code'])) return json(401, { error: 'Forkert kode.' });
+    if (request.method === 'POST' && ['/api/pair', '/api/action'].includes(url.pathname)) {
+      const isPairing = url.pathname === '/api/pair';
+      const isAllowed = () => isPairing || pairing.isPhone(request.headers['x-quiz-token']);
+      if (!isAllowed()) return json(401, { error: NOT_THE_PHONE });
       try {
-        session.act(await readJson(request));
+        const body = await readJson(request);
+        if (isPairing) {
+          const token = pairing.claim(body ?? {}, request.headers.host);
+          if (token) return json(200, { token });
+          return json(401, { error: body?.ticket ? 'QR-koden er allerede brugt.' : 'Koden passer ikke.' });
+        }
+        // Another phone may have taken over while the message arrived.
+        if (!isAllowed()) return json(401, { error: NOT_THE_PHONE });
+        act(body);
       } catch (error) {
         if (error instanceof RuleError) return json(400, { error: error.message });
         throw error;

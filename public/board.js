@@ -37,6 +37,7 @@ const nameOf = (game, playerId) => game.players.find((p) => p.id === playerId)?.
 const colorOf = (game, playerId) => `color-${game.players.findIndex((p) => p.id === playerId)}`;
 
 function page(game) {
+  if (game.invitation) return html`<main data-key="invitation">${invitation(game.invitation)}</main>`;
   const screens = {
     setup: welcome,
     choosing,
@@ -48,6 +49,24 @@ function page(game) {
   return html`
     <main data-key="${game.phase}-${game.current ? 'question' : 'overview'}">${screens[game.phase](game)}</main>
     ${showScores && scores(game)}`;
+}
+
+// Covers the board until the quizmaster's phone is connected.
+function invitation({ isSearching, address, qr }) {
+  const lead = isSearching ? 'Finder adressen til telefonen …' : 'Quizmasteren: Se i vinduet, hvor spillet blev startet.';
+  return html`
+    <section class="center invitation">
+      <h1>Familiequizzen</h1>
+      ${qr
+        ? html`
+          <svg viewBox="0 0 ${qr.size} ${qr.size}" role="img" aria-label="QR-kode til quizmasterens telefon">
+            <rect width="${qr.size}" height="${qr.size}" fill="#fff"/><path d="${qr.path}" fill="#000"/>
+          </svg>
+          <p>Scan koden med quizmasterens telefon</p>
+          <p class="lead">Kun quizmasteren! Telefonen styrer spillet og viser svarene.</p>
+          <p class="help">Virker det ikke? Åbn ${address}, og skriv koden fra vinduet, hvor spillet blev startet.</p>`
+        : html`<p class="lead">${lead}</p>`}
+    </section>`;
 }
 
 function welcome(game) {

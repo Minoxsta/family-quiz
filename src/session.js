@@ -100,6 +100,7 @@ export function createSession({ store, generator, onChange, random = Math.random
     },
     openQuestion: (a) => update(rules.openQuestion(game, a.categoryId, a.points)),
     markAnswer: (a) => update(rules.markAnswer(game, a.isRight)),
+    undoMark: () => update(rules.undoMark(game)),
     setInterested: (a) => update(rules.setInterested(game, a.playerId, a.isInterested === true)),
     drawStealer: () => update(rules.drawStealer(game, random)),
     revealAnswer: () => update(rules.revealAnswer(game)),

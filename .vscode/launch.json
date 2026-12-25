@@ -1,0 +1,30 @@
+{
+  // Shown in the list at the top of Run and Debug (Ctrl+Shift+D).
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "Start the quiz",
+      "type": "node",
+      "request": "launch",
+      "program": "${workspaceFolder}/src/index.js",
+      "console": "integratedTerminal"
+    },
+    {
+      // Uses port 3000 like the real game, because that is the port Windows forwards.
+      "name": "Phone test (separate test game)",
+      "type": "node",
+      "request": "launch",
+      "program": "${workspaceFolder}/src/index.js",
+      "console": "integratedTerminal",
+      "env": { "QUIZ_DATA_DIR": "/tmp/quiz-phone-test" }
+    },
+    {
+      "name": "Run the tests",
+      "type": "node",
+      "request": "launch",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": ["test"],
+      "console": "integratedTerminal"
+    }
+  ]
+}

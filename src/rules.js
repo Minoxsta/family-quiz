@@ -39,6 +39,8 @@ export function createGame() {
     categories: [],
     current: null,
     askedQuestions: [],
+    // What undoMark goes back to, or null.
+    undo: null,
   };
 }
 
@@ -126,6 +128,7 @@ export function startRound(game) {
     g.round += 1;
     g.categories = [];
     g.current = null;
+    g.undo = null;
     g.turnPlayerId ??= g.players[0].id;
   });
 }
@@ -285,6 +288,7 @@ export function openQuestion(game, categoryId, points) {
   check(!question.closed, 'Spørgsmålet er allerede brugt.');
   check(!question.replacing, 'Spørgsmålet er ved at blive skiftet ud.');
   return change(game, (g) => {
+    g.undo = null;
     g.current = {
       categoryId,
       points,
@@ -308,6 +312,12 @@ export function markAnswer(game, isRight) {
   return change(game, (g) => {
     const { current } = g;
     const playerId = current.answeringId;
+    g.undo = {
+      isRight,
+      current: structuredClone(current),
+      turnPlayerId: g.turnPlayerId,
+      players: g.players.map(({ id, score, stealAttempts }) => ({ id, score, stealAttempts })),
+    };
     current.triedIds.push(playerId);
     current.answeringId = null;
 
@@ -322,6 +332,19 @@ export function markAnswer(game, isRight) {
     current.interestedIds = current.interestedIds.filter((id) => id !== playerId);
     const everyoneTried = current.triedIds.length === g.players.length;
     current.stage = everyoneTried ? 'revealed' : 'steal';
+  });
+}
+
+// Goes back to just before the last "right" or "wrong". That is possible until
+// the next question is opened, also when the round or the game has ended.
+// Names, categories and other questions keep any later changes.
+export function undoMark(game) {
+  check(game.undo, 'Der er ikke noget at fortryde.');
+  return change(game, (g) => {
+    const { current, turnPlayerId, players } = g.undo;
+    for (const { id, ...before } of players) Object.assign(findPlayer(g, id), before);
+    findQuestion(g, current.categoryId, current.points).closed = false;
+    Object.assign(g, { phase: 'playing', current, turnPlayerId, undo: null });
   });
 }
 

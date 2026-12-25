@@ -213,3 +213,33 @@ test('rules never change the game they are given', () => {
   rules.markAnswer(openOwn(game, 'p1'), true);
   assert.deepEqual(game, before);
 });
+
+test('undo restores points, turn and steals from before the last mark', () => {
+  const opened = openOwn(gameInPlay(), 'p1');
+  assert.throws(() => rules.undoMark(opened), ruleError(/fortryde/));
+  for (const isRight of [true, false]) {
+    const undone = rules.undoMark(rules.markAnswer(opened, isRight));
+    assert.deepEqual(undone, opened);
+    assert.throws(() => rules.undoMark(undone), ruleError(/fortryde/), 'only one step');
+  }
+
+  let game = rules.setInterested(rules.markAnswer(opened, false), 'p2', true);
+  game = rules.drawStealer(game, () => 0);
+  assert.deepEqual(rules.undoMark(game), opened, 'also after a stealer was drawn');
+
+  const closed = rules.undoMark(rules.closeQuestion(rules.markAnswer(game, true)));
+  assert.equal(player(closed, 'p2').score, 0);
+  assert.equal(player(closed, 'p2').stealAttempts, 1, 'the steal itself still counts');
+  assert.equal(closed.current.answeringId, 'p2');
+  assert.equal(closed.turnPlayerId, 'p1');
+  assert.equal(rules.findQuestion(closed, categoryOf(closed, 'p1'), 100).closed, false);
+});
+
+test('undo keeps later name changes, and ends when the next question is opened', () => {
+  let game = rules.closeQuestion(rules.markAnswer(openOwn(gameInPlay(), 'p1'), true));
+  const renamed = rules.undoMark(rules.editPlayer(game, 'p1', { name: 'Asta', birthYear: 1981 }, YEAR));
+  assert.equal(player(renamed, 'p1').name, 'Asta');
+  assert.equal(rules.undoMark(rules.endGame(game)).phase, 'playing');
+  game = openOwn(game, 'p2');
+  assert.throws(() => rules.undoMark(game), ruleError(/fortryde/));
+});

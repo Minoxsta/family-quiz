@@ -1,9 +1,11 @@
-// Starts the game: `npm start`. PORT and QUIZ_DATA_DIR are optional.
+// Starts the game: `npm start`. PORT, QUIZ_DATA_DIR and QUIZ_PHONE_ADDRESS are
+// optional. The last one is the address and port the phone should use, for when
+// it can't be found automatically.
 
 import { randomInt } from 'node:crypto';
-import { networkInterfaces, release } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { findPhoneAddress, isWsl, parseAddress } from './address.js';
 import { createClaudeGenerator } from './generator.js';
 import { createQuizServer } from './server.js';
 import { createStore } from './store.js';
@@ -16,10 +18,19 @@ const dataDir = process.env.QUIZ_DATA_DIR || fileURLToPath(new URL('data/', root
 const CODE_CHARACTERS = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
 const code = Array.from({ length: 6 }, () => CODE_CHARACTERS[randomInt(CODE_CHARACTERS.length)]).join('');
 
+const chosenAddress = process.env.QUIZ_PHONE_ADDRESS && parseAddress(process.env.QUIZ_PHONE_ADDRESS);
+if (chosenAddress === null) {
+  console.error('QUIZ_PHONE_ADDRESS skal være en adresse og en port, for eksempel 192.0.2.10:3001');
+  process.exit(1);
+}
+const phoneAddress = chosenAddress ? Promise.resolve(chosenAddress) : findPhoneAddress({ port });
+
 const server = createQuizServer({
   code,
   publicDir: new URL('public/', root),
   store: createStore(join(dataDir, 'game.json')),
+  phoneStore: createStore(join(dataDir, 'phone.json')),
+  phoneAddress,
   generator: createClaudeGenerator(),
 });
 
@@ -32,22 +43,28 @@ server.on('error', (error) => {
   process.exit(1);
 });
 
-server.listen(port, () => {
-  const addresses = Object.values(networkInterfaces())
-    .flat()
-    .filter((a) => a.family === 'IPv4' && !a.internal)
-    .map((a) => `http://${a.address}:${port}/quizmaster`);
+server.listen(port, async () => {
   console.log(`
 Familiequizzen kører.
 
   Tavlen (fælles skærm):  http://localhost:${port}
-  Quizmaster (telefon):   ${addresses.join('\n                          ') || `http://localhost:${port}/quizmaster`}
   Quizmasterens kode:     ${code}
+
+Scan QR-koden på tavlen med quizmasterens telefon. En telefon, der har været
+tilsluttet før, forbinder selv igen. Koden er til, hvis det ikke virker.
+Stop spillet med Ctrl+C. Det bliver gemt.
 `);
-  if (/microsoft/i.test(release())) {
-    console.log(`Du bruger WSL. Kan telefonen ikke få forbindelse, så brug Windows-computerens
-egen adresse på hjemmenetværket i stedet for adressen ovenfor.
+  const address = await phoneAddress;
+  if (address) {
+    console.log(`  Quizmaster (telefon):   ${address}/quizmaster\n`);
+    return;
+  }
+  console.log(`Telefonens adresse kunne ikke findes. Start spillet med adressen, for eksempel:
+  QUIZ_PHONE_ADDRESS=192.0.2.10:3001 npm start
+`);
+  if (isWsl()) {
+    console.log(`Du bruger WSL. Windows skal sende en port videre til port ${port}, og telefonen
+skal bruge Windows-computerens adresse. Se "Phone access on WSL2" i docs/design.md.
 `);
   }
-  console.log('Stop spillet med Ctrl+C. Det bliver gemt.\n');
 });

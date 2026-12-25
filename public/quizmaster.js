@@ -3,7 +3,7 @@
 
 import { connect, formatPoints, html, listNames, render } from './shared.js';
 
-const CODE_KEY = 'quiz-code';
+const TOKEN_KEY = 'quiz-token';
 // Ignores the second tap of a double tap, which would hit whatever came next.
 const TAP_PAUSE_MS = 400;
 const REQUEST_TIMEOUT_MS = 8000;
@@ -11,22 +11,56 @@ const REQUEST_TIMEOUT_MS = 8000;
 const app = document.getElementById('app');
 const offline = document.getElementById('offline');
 const errorBox = document.getElementById('error');
-let code = localStorage.getItem(CODE_KEY);
+let token = localStorage.getItem(TOKEN_KEY);
 let blockedUntil = 0;
 let disconnect = () => {};
 
-if (code) start();
-else showLogin();
+window.addEventListener('hashchange', open);
+open();
+
+// The QR code on the board opens this page with a one-time ticket after the #.
+async function open() {
+  const ticket = location.hash.slice(1);
+  if (ticket) {
+    history.replaceState(null, '', location.pathname);
+    const problem = await pair({ ticket });
+    if (!problem) return;
+    if (!token) return showLogin(`${problem} Er du quizmasteren, så skriv koden fra computeren.`);
+  }
+  if (token) start();
+  else showLogin();
+}
+
+// Makes this the quizmaster's phone. Returns a message if that failed.
+async function pair(proof) {
+  try {
+    const response = await fetch('/api/pair', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(proof),
+      signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+    });
+    const result = await response.json();
+    if (!response.ok) return result.error;
+    token = result.token;
+    localStorage.setItem(TOKEN_KEY, token);
+    start();
+    return null;
+  } catch {
+    return 'Der er ikke forbindelse til spillet.';
+  }
+}
 
 function start() {
   disconnect();
-  disconnect = connect(`/events/quizmaster?code=${encodeURIComponent(code)}`, {
+  disconnect = connect(`/events/quizmaster?token=${encodeURIComponent(token)}`, {
     onState: (game) => render(app, page(game)),
     onConnected: (connected) => (offline.hidden = connected),
     onRefused() {
       offline.hidden = true;
-      localStorage.removeItem(CODE_KEY);
-      showLogin('Koden passer ikke. Der kommer en ny kode, hver gang spillet startes på computeren.');
+      token = null;
+      localStorage.removeItem(TOKEN_KEY);
+      showLogin('Telefonen er ikke længere quizmasterens. Skriv koden fra computeren for at tage over igen.');
     },
   });
 }
@@ -35,6 +69,7 @@ function showLogin(message) {
   render(app, html`
     <main data-key="login">
       <h1>Quizmaster</h1>
+      <p>Scan QR-koden på tavlen, eller skriv koden fra vinduet, hvor spillet blev startet.</p>
       <form id="login">
         <label>Koden fra computeren
           <input name="code" required maxlength="6" autocomplete="off" autocapitalize="characters" spellcheck="false" class="code">
@@ -56,7 +91,7 @@ async function send(type, details) {
   try {
     const response = await fetch('/api/action', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'X-Quiz-Code': code },
+      headers: { 'Content-Type': 'application/json', 'X-Quiz-Token': token },
       body: JSON.stringify({ ...details, type }),
       signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
     });
@@ -82,9 +117,8 @@ app.addEventListener('submit', async (event) => {
   const form = event.target;
   const fields = Object.fromEntries(new FormData(form));
   if (form.id === 'login') {
-    code = fields.code.trim().toUpperCase();
-    localStorage.setItem(CODE_KEY, code);
-    start();
+    const problem = await pair({ code: fields.code });
+    if (problem) showLogin(`${problem} Der kommer en ny kode, hver gang spillet startes på computeren.`);
     return;
   }
   if (fields.birthYear !== undefined) fields.birthYear = Number(fields.birthYear);
@@ -113,8 +147,25 @@ function page(game) {
     finished,
   };
   const key = [game.phase, game.current?.stage, game.current?.triedIds.length].join('-');
-  return html`<main data-key="${key}">${screens[game.phase](game)}</main>
+  return html`<main data-key="${key}">${game.isChangingPhone && changingPhone()}${screens[game.phase](game)}${game.undo && undoButton(game)}</main>
     ${game.phase !== 'setup' && !game.current && extras(game)}`;
+}
+
+function undoButton(game) {
+  const { playerId, isRight } = game.undo;
+  return action('undoMark', `Fortryd “${isRight ? 'Rigtigt' : 'Forkert'}” til ${nameOf(game, playerId)}`, { style: 'quiet' });
+}
+
+function changePhoneButton(game) {
+  return !game.isChangingPhone && action('startChangingPhone', 'Skift telefon', { style: 'quiet' });
+}
+
+function changingPhone() {
+  return html`
+    <section class="card" data-key="changing-phone">
+      <p>Scan QR-koden på tavlen med den nye telefon. Denne telefon virker, indtil den nye er tilsluttet.</p>
+      ${action('stopChangingPhone', 'Behold denne telefon', { style: 'quiet' })}
+    </section>`;
 }
 
 function playerFields(game, player = {}) {
@@ -146,6 +197,7 @@ function setup(game) {
         ${playerFields(game)}
         <button>Tilføj spiller</button>
       </form>`}
+    ${changePhoneButton(game)}
     <div class="bottom">${action('startRound', 'Start runde 1', { style: 'primary', disabled: game.players.length < 2 })}</div>`;
 }
 
@@ -311,6 +363,7 @@ function extras(game) {
       <summary>Stilling og spillere</summary>
       ${canEnd && scoreList(game)}
       ${game.players.map((p) => editPlayer(game, p))}
+      ${changePhoneButton(game)}
       ${canEnd && action('endGame', 'Slut spillet nu', { style: 'quiet', confirm: 'Vil du slutte spillet nu og finde vinderen?' })}
     </details>`;
 }

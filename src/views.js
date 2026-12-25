@@ -3,8 +3,9 @@
 
 import { ageOf, winners } from './rules.js';
 
-export function boardView(game) {
+export function boardView(game, invitation = null) {
   return {
+    invitation,
     phase: game.phase,
     round: game.round,
     turnPlayerId: game.turnPlayerId,
@@ -39,10 +40,12 @@ function boardQuestion({ categories, current }) {
   };
 }
 
-export function quizmasterView(game, currentYear, sampleTitles) {
-  const { askedQuestions, nextId, version, ...rest } = game;
+export function quizmasterView(game, currentYear, sampleTitles, isChangingPhone = false) {
+  const { askedQuestions, nextId, version, undo, ...rest } = game;
   return {
     ...rest,
+    undo: undo ? { playerId: undo.current.answeringId, isRight: undo.isRight } : null,
+    isChangingPhone,
     players: game.players.map((p) => ({ ...p, age: ageOf(p, currentYear) })),
     winnerIds: game.phase === 'finished' ? winners(game).map((p) => p.id) : [],
     currentYear,

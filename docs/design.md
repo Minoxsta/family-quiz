@@ -21,13 +21,28 @@ Status: agreed design. Build steps 1 to 5 are done, including a real family game
 7. The turn always passes to the player after the one who chose the question, whoever won a steal.
 8. A round ends when the board is empty. The quizmaster then starts another round or ends the game. Highest score wins, and ties are shared.
 
+9. **Undo:** the quizmaster can undo the last "Rigtigt" or "Forkert" until the next question is opened, also when the round or game has ended. Points, turn and steals go back to just before it. Only one step.
+
 ## Architecture
 
 - Node 24 and plain browser JavaScript, with as few dependencies as possible.
 - One small server on the home network, with two pages: the board and the quizmaster page.
 - The server owns the game state and pushes updates to both pages with server-sent events.
-- The board's data never includes unrevealed answers, ages or birth years. The quizmaster page needs a random code, shown when the server starts.
+- The board's data never includes unrevealed answers, ages or birth years. Only the quizmaster's phone gets answers (see "Connecting the phone").
 - The game is saved to `data/` after every change, so it survives a restart.
+
+## Connecting the phone
+
+Agreed with the owner and tested with a real phone on 2026-12-25.
+
+- When no phone is connected, the board shows a QR code. The first phone to scan it becomes the quizmaster, and the QR code disappears at once.
+- Anyone in the room could scan it first. The quizmaster then takes over with the code in the terminal, which is new at every start and always works.
+- There is one quizmaster's phone at a time. When another takes over, the old one loses access at once.
+- The phone is remembered after a restart. "Skift telefon" on it shows a new QR code, and the old phone works until the new one has scanned.
+- The QR code holds a one-time ticket after the `#`, so it isn't sent when the page is fetched. The phone exchanges it for a secret token. Only a hash of the token is saved, in `data/phone.json`.
+- The browser keeps the token per address. If the computer has a new address, the board therefore shows a QR code again, until a phone connects.
+- The server finds the address itself at every start (`src/address.js`). On WSL2 it asks Windows for its address and forwarded port, which takes several seconds, so it runs in the background. `QUIZ_PHONE_ADDRESS=192.0.2.10:3001` overrides it.
+- Addresses are never committed. Examples use 192.0.2.x, which is reserved for documentation.
 
 ## Question generation
 
@@ -54,11 +69,8 @@ Status: agreed design. Build steps 1 to 5 are done, including a real family game
 
 ## Phone access on WSL2
 
-Tested and working: Windows forwards port 3001 to `127.0.0.1:3000` (`netsh interface portproxy`), and a Windows firewall rule allows port 3001 from the local subnet. The phone opens `http://<Windows LAN address>:3001/quizmaster`, not the WSL address that the server prints.
+Tested and working: Windows forwards port 3001 to `127.0.0.1:3000` (`netsh interface portproxy`), and a Windows firewall rule allows port 3001 from the local subnet. The phone opens `http://<Windows LAN address>:3001/quizmaster`, which the server finds and puts in the QR code.
 
 ## Next
 
-1. **Make it easier to connect the phone.** Not decided: interview the owner about the options first. Their example: a QR code on the computer, where the first phone to scan it becomes the quizmaster. To consider: the board is a shared screen, players could scan it too, what happens after a restart or when changing phones, and how the server learns the Windows address and port on WSL2.
-2. README, then publish.
-
-Suggested but not agreed: undo for a mistaken "Rigtigt" or "Forkert".
+1. README, then publish.
