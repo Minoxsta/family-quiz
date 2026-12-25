@@ -19,13 +19,13 @@ const SYSTEM_PROMPT = `You write questions for a Jeopardy-style family quiz in D
 - Each question has exactly one correct answer, and it is a fact you are certain of. Avoid facts that change over time.
 - Never give the answer away in the question, in the category or in another question.
 - Match the difficulty to an ordinary person of the player's age, with everyday general knowledge and no special interest in the category. Imagine ten such people:
-  - 100: all ten know it at once.
-  - 200: nine know it.
-  - 300: eight know it, perhaps after a moment's thought.
-  - 400: seven know it.
-  - 500: about half know it, and the rest recognise the answer when they hear it.
-- Even 500 is about something well known. Never ask for exact years or numbers, technical terms or obscure names unless nearly everybody that age knows them. If you are unsure how hard a question is, choose an easier one.
-- Make questions easier by choosing better known facts or adding a helpful clue, not by making the answer obvious from the wording.
+  - 100: nine know it. It still takes some knowledge: never ask something self-evident, such as which planet we live on.
+  - 200: eight know it.
+  - 300: six know it, perhaps after a moment's thought.
+  - 400: four or five know it.
+  - 500: three know it, but most of the others have heard of the answer.
+- Even 500 is about something most people that age have come across. Avoid exact years or numbers, technical terms and obscure names unless they are widely known at that age.
+- Adjust the difficulty through how well known the fact is. A clue may help, but must not make the answer obvious.
 - The player's age is private. Never mention or hint at an age, a school grade or who the question is for.
 - Keep everything suitable for children.
 - "note" is for the quizmaster only: say briefly which other answers to accept or reject. Use an empty string if there is nothing to add.

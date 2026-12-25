@@ -53,7 +53,7 @@ Agreed with the owner and tested with a real phone on 2026-12-25.
 - Test on 2026-12-25: three categories generated at the same time took 9 to 11 seconds each.
 - Only the category, calculated age and previously asked questions are sent, never names or birth years.
 - Each question has points, question, answer and a quizmaster note on what else to accept.
-- Difficulty is described to Claude as how many of ten ordinary people of the player's age, with no special interest in the category, would know the answer: all ten at 100 points, falling to about half at 500. It was lowered after the first real game, where players could only answer the 100 and 200 point questions.
+- Difficulty is described to Claude as how many of ten ordinary people of the player's age, with no special interest in the category, would know the answer: from nine at 100 points down to three at 500. The first version was too hard above 200 points and the second (ten down to five) was too easy, so this is the middle.
 - Validate that there are exactly 5 questions, one for each point value.
 - The quizmaster can replace a bad question. If generation fails, show the error and allow a retry.
 - Built-in sample categories allow development and tests without Claude.
