@@ -11,7 +11,7 @@ A Jeopardy-style quiz to play at home on one shared screen. Each player picks a 
 You need 2 to 8 players and a quizmaster who doesn't compete. The board is on a computer or TV. The quizmaster runs the game from a phone, which also shows the answers.
 
 - **Categories:** each round, every player chooses a category. It gets five questions worth 100 to 500 points.
-- **Turns:** the player whose turn it is picks any question on the board and answers aloud. The quizmaster marks it right or wrong. A wrong answer costs nothing.
+- **Turns:** the starting player is drawn at random in each new game. The player whose turn it is picks any question on the board and answers aloud. The quizmaster marks it right or wrong. A wrong answer costs nothing.
 - **Steals:** after a wrong answer, the others can try for full points. If several want to, the one with the fewest steal attempts so far goes first. Ties are drawn at random, and each player gets one try per question.
 - **Own category bonus:** a right answer in your own category gives 50% extra, also on a steal.
 - **Winning:** a round ends when the board is empty. Play as many rounds as you like; the highest score wins.

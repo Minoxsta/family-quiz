@@ -120,7 +120,9 @@ export function removePlayer(game, playerId) {
 
 // --- Rounds ---
 
-export function startRound(game) {
+// The first round of a game draws who starts; later rounds keep the turn.
+// `random` returns a number from 0 up to, but not including, 1.
+export function startRound(game, random) {
   checkPhase(game, 'setup', 'roundOver');
   check(game.players.length >= MIN_PLAYERS, `Der skal være mindst ${MIN_PLAYERS} spillere.`);
   return change(game, (g) => {
@@ -129,7 +131,7 @@ export function startRound(game) {
     g.categories = [];
     g.current = null;
     g.undo = null;
-    g.turnPlayerId ??= g.players[0].id;
+    g.turnPlayerId ??= g.players[Math.floor(random() * g.players.length)].id;
   });
 }
 

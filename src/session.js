@@ -79,7 +79,7 @@ export function createSession({ store, generator, onChange, random = Math.random
     addPlayer: (a) => update(rules.addPlayer(game, a, currentYear())),
     editPlayer: (a) => update(rules.editPlayer(game, a.playerId, a, currentYear())),
     removePlayer: (a) => update(rules.removePlayer(game, a.playerId)),
-    startRound: () => update(rules.startRound(game)),
+    startRound: () => update(rules.startRound(game, random)),
     chooseCategory(a) {
       update(rules.chooseCategory(game, a.playerId, a.title));
       generateCategory(a.playerId);

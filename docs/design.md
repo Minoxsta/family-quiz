@@ -18,7 +18,7 @@ Status: agreed design. All build steps are done, including a real family game wi
 4. **Steals:** players who want to try are marked as interested. The one with the fewest steal attempts in the whole game goes first, with ties drawn at random. Normal turns don't count as steal attempts. After a wrong steal, the next player is drawn the same way. Each player gets one try per question, including the player who chose it.
 5. A right steal gives full points. When nobody is left or interested, the answer is revealed and the question is closed.
 6. **Own category bonus:** a right answer in the category you chose gives 50% extra, including on steals.
-7. The turn always passes to the player after the one who chose the question, whoever won a steal.
+7. **Turn order:** the starting player is drawn at random in each new game. After that, the turn always passes to the player after the one who chose the question, whoever won a steal. It carries over to the next round without a new draw.
 8. A round ends when the board is empty. The quizmaster then starts another round or ends the game. Highest score wins, and ties are shared.
 
 9. **Undo:** the quizmaster can undo the last "Rigtigt" or "Forkert" until the next question is opened, also when the round or game has ended. Points, turn and steals go back to just before it. Only one step.
@@ -73,4 +73,4 @@ Tested and working: Windows forwards port 3001 to `127.0.0.1:3000` (`netsh inter
 
 ## Next
 
-1. When WSL2 has no forwarded port, the message in the terminal (`src/index.js`) points to this file. Point it to the README instead, which has the commands.
+Nothing planned.

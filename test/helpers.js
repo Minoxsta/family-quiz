@@ -28,8 +28,9 @@ export function chooseAll(game) {
   return game;
 }
 
-export function gameInPlay(names) {
-  return rules.beginPlay(chooseAll(rules.startRound(gameWithPlayers(names))));
+// p1 starts unless `random` draws somebody else.
+export function gameInPlay(names, random = () => 0) {
+  return rules.beginPlay(chooseAll(rules.startRound(gameWithPlayers(names), random)));
 }
 
 export const categoryOf = (game, playerId) =>

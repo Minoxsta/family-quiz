@@ -64,7 +64,7 @@ Stop spillet med Ctrl+C. Det bliver gemt.
 `);
   if (isWsl()) {
     console.log(`Du bruger WSL. Windows skal sende en port videre til port ${port}, og telefonen
-skal bruge Windows-computerens adresse. Se "Phone access on WSL2" i docs/design.md.
+skal bruge Windows-computerens adresse. Se "WSL2: let the phone in" i README.md.
 `);
   }
 });

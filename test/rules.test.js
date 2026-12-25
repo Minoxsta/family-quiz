@@ -38,15 +38,15 @@ test('players can be edited at any time but only added or removed before the gam
 });
 
 test('a round needs at least two players and a ready category for each', () => {
-  assert.throws(() => rules.startRound(gameWithPlayers(['Alma'])), ruleError(/mindst 2/));
-  let game = rules.startRound(gameWithPlayers());
+  assert.throws(() => rules.startRound(gameWithPlayers(['Alma']), first), ruleError(/mindst 2/));
+  let game = rules.startRound(gameWithPlayers(), first);
   assert.throws(() => rules.beginPlay(game), ruleError(/Alle spillere/));
   game = rules.chooseCategory(chooseAll(game), 'p2', 'Noget andet');
   assert.throws(() => rules.beginPlay(game), ruleError(/Alle spillere/));
 });
 
 test('a category must have exactly one question for each point value', () => {
-  const game = rules.chooseCategory(rules.startRound(gameWithPlayers()), 'p1', 'Dyr');
+  const game = rules.chooseCategory(rules.startRound(gameWithPlayers(), first), 'p1', 'Dyr');
   const id = categoryOf(game, 'p1');
   const questions = questionsFor('Dyr');
   assert.throws(() => rules.categoryReady(game, id, questions.slice(1)), rules.RuleError);
@@ -56,14 +56,14 @@ test('a category must have exactly one question for each point value', () => {
 });
 
 test('choosing again makes a late result for the first choice fail', () => {
-  const once = rules.chooseCategory(rules.startRound(gameWithPlayers()), 'p1', 'Dyr');
+  const once = rules.chooseCategory(rules.startRound(gameWithPlayers(), first), 'p1', 'Dyr');
   const twice = rules.chooseCategory(once, 'p1', 'Biler');
   assert.equal(twice.categories.length, 1);
   assert.throws(() => rules.categoryReady(twice, categoryOf(once, 'p1'), questionsFor('Dyr')), rules.RuleError);
 });
 
 test('a failed category can be tried again', () => {
-  let game = rules.chooseCategory(rules.startRound(gameWithPlayers()), 'p1', 'Dyr');
+  let game = rules.chooseCategory(rules.startRound(gameWithPlayers(), first), 'p1', 'Dyr');
   game = rules.categoryFailed(game, categoryOf(game, 'p1'), 'Øv');
   assert.equal(game.categories[0].status, 'failed');
   game = rules.chooseCategory(game, 'p1', 'Dyr');
@@ -155,9 +155,21 @@ test('actions out of order are refused', () => {
   assert.throws(() => openOwn(closed, 'p1'), ruleError(/allerede brugt/));
 });
 
-test('a round ends when the board is empty, and scores carry into the next', () => {
-  let game = gameInPlay(['Alma', 'Bo']);
-  for (const ownerId of ['p1', 'p2']) {
+test('the starting player is drawn at random, and the order after that stays the same', () => {
+  for (const [value, order] of [[0, ['p1', 'p2', 'p3']], [0.5, ['p2', 'p3', 'p1']], [0.999, ['p3', 'p1', 'p2']]]) {
+    let game = gameInPlay(undefined, () => value);
+    for (const [i, id] of order.entries()) {
+      assert.equal(game.turnPlayerId, id);
+      game = rules.closeQuestion(rules.markAnswer(openOwn(game, 'p1', rules.POINTS[i]), true));
+    }
+    assert.equal(game.turnPlayerId, order[0]);
+  }
+});
+
+test('a round ends when the board is empty, and scores and turn carry into the next', () => {
+  // Bo starts and 15 questions are played, so the turn is back at Bo.
+  let game = gameInPlay(undefined, () => 0.5);
+  for (const ownerId of ['p1', 'p2', 'p3']) {
     for (const points of rules.POINTS) {
       assert.equal(game.phase, 'playing');
       game = rules.closeQuestion(rules.markAnswer(openOwn(game, ownerId, points), true));
@@ -165,7 +177,10 @@ test('a round ends when the board is empty, and scores carry into the next', () 
   }
   assert.equal(game.phase, 'roundOver');
   const scores = game.players.map((p) => p.score);
-  game = rules.startRound(game);
+  for (const random of [first, last]) {
+    assert.equal(rules.startRound(game, random).turnPlayerId, 'p2', 'round 2 does not draw again');
+  }
+  game = rules.startRound(game, first);
   assert.equal(game.round, 2);
   assert.deepEqual(game.categories, []);
   assert.deepEqual(game.players.map((p) => p.score), scores);
@@ -186,6 +201,13 @@ test('a new game keeps players and asked questions but resets the scores', () =>
   assert.deepEqual(game.askedQuestions, ['Alma spørgsmål 100']);
 });
 
+test('a new game with the same players draws the starting player again', () => {
+  const game = rules.newGame(rules.endGame(gameInPlay()));
+  assert.equal(game.turnPlayerId, null);
+  assert.equal(rules.startRound(game, first).turnPlayerId, 'p1');
+  assert.equal(rules.startRound(game, last).turnPlayerId, 'p3');
+});
+
 test('a question can be replaced until somebody has answered it', () => {
   let game = openOwn(gameInPlay(), 'p1');
   const id = categoryOf(game, 'p1');
@@ -201,7 +223,7 @@ test('a question can be replaced until somebody has answered it', () => {
 });
 
 test('work interrupted by a restart is marked as failed', () => {
-  let game = rules.startReplacing(chooseAll(rules.startRound(gameWithPlayers())), 'c4', 100);
+  let game = rules.startReplacing(chooseAll(rules.startRound(gameWithPlayers(), first)), 'c4', 100);
   game = rules.failInterruptedWork(rules.chooseCategory(game, 'p2', 'Dyr'), 'Genstartet');
   assert.equal(rules.findQuestion(game, 'c4', 100).replaceError, 'Genstartet');
   assert.equal(game.categories[1].status, 'failed');
