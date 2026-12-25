@@ -1,6 +1,6 @@
 # Design
 
-Status: agreed design. Build steps 1 to 5 are done, including a real family game with a phone. See "Next" at the end.
+Status: agreed design. All build steps are done, including a real family game with a phone. See "Next" at the end.
 
 ## Setup
 
@@ -69,8 +69,8 @@ Agreed with the owner and tested with a real phone on 2026-12-25.
 
 ## Phone access on WSL2
 
-Tested and working: Windows forwards port 3001 to `127.0.0.1:3000` (`netsh interface portproxy`), and a Windows firewall rule allows port 3001 from the local subnet. The phone opens `http://<Windows LAN address>:3001/quizmaster`, which the server finds and puts in the QR code.
+Tested and working: Windows forwards port 3001 to `127.0.0.1:3000` (`netsh interface portproxy`), and a Windows firewall rule allows port 3001 from the local subnet. The phone opens `http://<Windows LAN address>:3001/quizmaster`, which the server finds and puts in the QR code. The commands are in the [README](../README.md#wsl2-let-the-phone-in).
 
 ## Next
 
-1. README, then publish.
+1. When WSL2 has no forwarded port, the message in the terminal (`src/index.js`) points to this file. Point it to the README instead, which has the commands.
